@@ -22,9 +22,10 @@ interface Props {
   onEdit: (tx: Transaction) => void;
   onDelete: (id: string) => void;
   onTogglePaid: (txId: string, memberId: string) => void;
+  onSettlePair: (aId: string, bId: string) => void;
 }
 
-export default function LedgerPage({ members, transactions, paidMap, onAdd, onEdit, onDelete, onTogglePaid }: Props) {
+export default function LedgerPage({ members, transactions, paidMap, onAdd, onEdit, onDelete, onTogglePaid, onSettlePair }: Props) {
   const [showModal, setShowModal] = useState(false);
   const [editTx, setEditTx] = useState<Transaction | undefined>();
   const [filterPayer, setFilterPayer] = useState('all');
@@ -86,28 +87,30 @@ export default function LedgerPage({ members, transactions, paidMap, onAdd, onEd
     return map;
   }, [transactions, paidMap]);
 
-  // paidMap 반영한 최소 거래 정산
+  // 두 사람끼리 주고받을 금액 (서로 빚진 건 상계) — 다른 사람 정산 여부와 무관하게 고정
   const settlements = useMemo(() => {
-    const creditors: { id: string; amount: number }[] = [];
-    const debtors: { id: string; amount: number }[] = [];
-    Object.entries(memberTotals).forEach(([id, bal]) => {
-      if (bal > 0.5) creditors.push({ id, amount: bal });
-      else if (bal < -0.5) debtors.push({ id, amount: -bal });
-    });
-    const result: { from: string; to: string; amount: number }[] = [];
-    let ci = 0, di = 0;
-    while (ci < creditors.length && di < debtors.length) {
-      const c = creditors[ci], d = debtors[di];
-      const amt = Math.min(c.amount, d.amount);
-      result.push({ from: d.id, to: c.id, amount: Math.round(amt) });
-      c.amount -= amt; d.amount -= amt;
-      if (c.amount < 0.5) ci++;
-      if (d.amount < 0.5) di++;
+    const result: { from: string; to: string; amount: number; fromOwes: number; toOwes: number }[] = [];
+    for (let i = 0; i < members.length; i++) {
+      for (let j = i + 1; j < members.length; j++) {
+        const a = members[i].id, b = members[j].id;
+        const ab = pairBalance[`${a}:${b}`] ?? 0; // a가 b에게
+        const ba = pairBalance[`${b}:${a}`] ?? 0; // b가 a에게
+        if (ab === 0 && ba === 0) continue;
+        if (ab >= ba) result.push({ from: a, to: b, amount: ab - ba, fromOwes: ab, toOwes: ba });
+        else result.push({ from: b, to: a, amount: ba - ab, fromOwes: ba, toOwes: ab });
+      }
     }
     return result;
-  }, [memberTotals]);
+  }, [members, pairBalance]);
 
   const totalSettlement = settlements.reduce((s, x) => s + x.amount, 0);
+
+  const handleSettlePair = (s: { from: string; to: string; amount: number }) => {
+    const f = getMember(s.from)?.name, t = getMember(s.to)?.name;
+    if (confirm(`${f} → ${t} ${fmtMoney(s.amount)}\n두 사람 사이의 미정산 건을 모두 완료 처리할까요?`)) {
+      onSettlePair(s.from, s.to);
+    }
+  };
 
   const handleSave = (data: Omit<Transaction, 'id'> & { id?: string }) => {
     if (data.id) {
@@ -385,7 +388,7 @@ export default function LedgerPage({ members, transactions, paidMap, onAdd, onEd
 
         {/* 추천 정산 방법 */}
         <div className="panel-card">
-          <div className="panel-header"><h3>✨ 추천 정산 방법</h3></div>
+          <div className="panel-header"><h3>💸 서로 보낼 금액</h3></div>
           {settlements.length === 0 ? (
             <div style={{ textAlign: 'center', padding: '20px 0', color: 'var(--text-sub)' }}>
               <div style={{ fontSize: 28, marginBottom: 6 }}>🎉</div>
@@ -394,11 +397,11 @@ export default function LedgerPage({ members, transactions, paidMap, onAdd, onEd
           ) : (
             <>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                {settlements.map((s, i) => {
+                {settlements.map((s) => {
                   const f = getMember(s.from);
                   const t = getMember(s.to);
                   return (
-                    <div key={i} style={{
+                    <div key={`${s.from}:${s.to}`} style={{
                       display: 'flex', alignItems: 'center', gap: 8,
                       padding: '10px 12px', borderRadius: 10,
                       border: '1px solid var(--border)', background: 'var(--bg)',
@@ -408,15 +411,30 @@ export default function LedgerPage({ members, transactions, paidMap, onAdd, onEd
                       <span style={{ color: 'var(--text-sub)', fontSize: 14 }}>→</span>
                       <div className="member-avatar avatar-sm" style={{ background: t?.color + '33' }}>{t?.avatar}</div>
                       <span style={{ fontSize: 13, fontWeight: 500 }}>{t?.name}</span>
-                      <span style={{ marginLeft: 'auto', fontWeight: 700, color: 'var(--primary)', fontSize: 14 }}>
-                        {fmtMoney(s.amount)}
-                      </span>
+                      <div style={{ marginLeft: 'auto', textAlign: 'right' }}>
+                        <div style={{ fontWeight: 700, color: 'var(--primary)', fontSize: 14 }}>{fmtMoney(s.amount)}</div>
+                        {s.toOwes > 0 && (
+                          <div style={{ fontSize: 10, color: 'var(--text-sub)' }}>
+                            {fmtMoney(s.fromOwes)} − {fmtMoney(s.toOwes)}
+                          </div>
+                        )}
+                      </div>
+                      <button
+                        onClick={() => handleSettlePair(s)}
+                        title="두 사람 사이 미정산 건을 한 번에 완료"
+                        style={{
+                          border: 'none', borderRadius: 8, padding: '6px 10px', cursor: 'pointer',
+                          background: 'var(--primary)', color: '#fff', fontSize: 12, fontWeight: 700, whiteSpace: 'nowrap',
+                        }}
+                      >
+                        정산 완료
+                      </button>
                     </div>
                   );
                 })}
               </div>
               <p style={{ fontSize: 11, color: 'var(--text-sub)', marginTop: 10 }}>
-                💡 {settlements.length}번의 거래로 모든 정산이 완료돼요!
+                💡 두 사람끼리 주고받을 금액이에요. 한 명만 정산해도 다른 사람 금액은 그대로예요.
               </p>
             </>
           )}

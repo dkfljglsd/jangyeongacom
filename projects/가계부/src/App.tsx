@@ -99,6 +99,16 @@ export default function App() {
     savePaidMap(newPaid);
   };
 
+  // 두 사람 사이의 미정산 건을 한 번에 모두 완료 처리
+  const settlePair = (aId: string, bId: string) => {
+    const newPaid = { ...paidMapRef.current };
+    transactions.forEach((tx) => {
+      if (tx.payerId === aId && tx.splitMemberIds.includes(bId)) newPaid[`${tx.id}:${bId}`] = true;
+      if (tx.payerId === bId && tx.splitMemberIds.includes(aId)) newPaid[`${tx.id}:${aId}`] = true;
+    });
+    savePaidMap(newPaid);
+  };
+
   const resetPaid = (txId: string) => {
     const newPaid = { ...paidMapRef.current };
     Object.keys(newPaid).forEach(k => { if (k.startsWith(txId + ':')) delete newPaid[k]; });
@@ -182,6 +192,7 @@ export default function App() {
             onEdit={editTransaction}
             onDelete={deleteTransaction}
             onTogglePaid={togglePaid}
+            onSettlePair={settlePair}
           />
         )}
         {tab === 'analysis' && <AnalysisPage members={members} transactions={transactions} />}
