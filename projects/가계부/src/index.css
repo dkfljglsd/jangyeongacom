@@ -510,6 +510,26 @@ input, select, textarea { font-family: inherit; font-size: inherit; }
   background: #DCFCE7;
 }
 
+/* 정산 탭: 거래 목록 + 정산 패널 */
+.main-content:has(.ledger-layout) { max-width: 1840px; }
+.ledger-layout { display: grid; grid-template-columns: minmax(0, 1fr) 520px; gap: 20px; align-items: start; }
+.ledger-side { display: flex; flex-direction: column; gap: 16px; }
+.ledger-layout .tx-card { overflow-x: auto; }
+.ledger-layout .tx-table th, .ledger-layout .tx-table td { padding: 12px 6px; white-space: nowrap; }
+.ledger-layout .tx-table th:first-child, .ledger-layout .tx-table td:first-child { padding-left: 16px; }
+.ledger-layout .tx-table .tx-category { white-space: normal; min-width: 90px; }
+.ledger-layout .pay-cell-btn { padding: 6px 8px; }
+/* 화면이 좁으면 정산 패널을 표 아래로 내려서 표가 잘리지 않게 */
+@media (max-width: 1640px) {
+  .ledger-layout { grid-template-columns: minmax(0, 1fr); }
+  /* 정산 패널을 표 위로 올리고, 현황/보낼 금액을 나란히 */
+  .ledger-side { order: -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+  .ledger-side > :first-child, .ledger-side > :last-child { grid-column: 1 / -1; }
+}
+@media (max-width: 1000px) {
+  .ledger-side { grid-template-columns: minmax(0, 1fr); }
+}
+
 /* Responsive */
 @media (max-width: 1100px) {
   .ledger-page { grid-template-columns: 1fr; }

@@ -139,7 +139,7 @@ export default function LedgerPage({ members, transactions, paidMap, onAdd, onEd
   const openAdd = () => { setEditTx(undefined); setShowModal(true); };
 
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 520px', gap: 20, alignItems: 'start' }}>
+    <div className="ledger-layout">
 
       {/* ════ 왼쪽: 거래 목록 ════ */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
@@ -187,7 +187,7 @@ export default function LedgerPage({ members, transactions, paidMap, onAdd, onEd
                   <th>금액</th>
                   <th>구매한 것</th>
                   {members.map((m) => (
-                    <th key={m.id} style={{ color: m.color, minWidth: 88 }}>
+                    <th key={m.id} style={{ color: m.color }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 4, justifyContent: 'center' }}>
                         <span>{m.avatar}</span><span>{m.name}</span>
                       </div>
@@ -278,8 +278,8 @@ export default function LedgerPage({ members, transactions, paidMap, onAdd, onEd
                                 </span>
                               ) : (
                                 <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1 }}>
-                                  <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--accent)' }}>{fmtMoney(share)}</span>
-                                  <span style={{ fontSize: 10, color: 'var(--text-sub)' }}>탭하면 완료</span>
+                                  <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--accent)', whiteSpace: 'nowrap' }}>{fmtMoney(share)}</span>
+                                  <span style={{ fontSize: 10, color: 'var(--text-sub)', whiteSpace: 'nowrap' }}>탭하면 완료</span>
                                 </span>
                               )}
                             </button>
@@ -303,7 +303,7 @@ export default function LedgerPage({ members, transactions, paidMap, onAdd, onEd
       </div>
 
       {/* ════ 오른쪽: 정산 패널 ════ */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+      <div className="ledger-side">
 
         {/* 총 정산 금액 */}
         <div style={{
