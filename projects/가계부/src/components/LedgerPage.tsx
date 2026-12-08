@@ -23,9 +23,11 @@ interface Props {
   onDelete: (id: string) => void;
   onTogglePaid: (txId: string, memberId: string) => void;
   onSettlePair: (aId: string, bId: string) => void;
+  lastSettle: { from: string; to: string; keys: string[] } | null;
+  onUndoSettle: () => void;
 }
 
-export default function LedgerPage({ members, transactions, paidMap, onAdd, onEdit, onDelete, onTogglePaid, onSettlePair }: Props) {
+export default function LedgerPage({ members, transactions, paidMap, onAdd, onEdit, onDelete, onTogglePaid, onSettlePair, lastSettle, onUndoSettle }: Props) {
   const [showModal, setShowModal] = useState(false);
   const [editTx, setEditTx] = useState<Transaction | undefined>();
   const [filterPayer, setFilterPayer] = useState('all');
@@ -137,7 +139,7 @@ export default function LedgerPage({ members, transactions, paidMap, onAdd, onEd
   const openAdd = () => { setEditTx(undefined); setShowModal(true); };
 
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: '1fr 360px', gap: 20, alignItems: 'start' }}>
+    <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 520px', gap: 20, alignItems: 'start' }}>
 
       {/* ════ 왼쪽: 거래 목록 ════ */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
@@ -389,6 +391,27 @@ export default function LedgerPage({ members, transactions, paidMap, onAdd, onEd
         {/* 추천 정산 방법 */}
         <div className="panel-card">
           <div className="panel-header"><h3>💸 서로 보낼 금액</h3></div>
+          {lastSettle && (
+            <div style={{
+              display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10,
+              padding: '10px 12px', borderRadius: 10,
+              background: '#F0FDF4', border: '1px solid #86EFAC',
+            }}>
+              <span style={{ fontSize: 13, fontWeight: 600, flex: 1 }}>
+                ✅ {getMember(lastSettle.from)?.name} → {getMember(lastSettle.to)?.name} 정산 완료
+              </span>
+              <button
+                onClick={onUndoSettle}
+                title="방금 정산 완료한 건을 다시 미정산으로 되돌려요"
+                style={{
+                  border: '1px solid var(--border)', borderRadius: 8, padding: '6px 10px', cursor: 'pointer',
+                  background: '#fff', fontSize: 12, fontWeight: 700, whiteSpace: 'nowrap',
+                }}
+              >
+                ↩️ 취소
+              </button>
+            </div>
+          )}
           {settlements.length === 0 ? (
             <div style={{ textAlign: 'center', padding: '20px 0', color: 'var(--text-sub)' }}>
               <div style={{ fontSize: 28, marginBottom: 6 }}>🎉</div>
@@ -407,11 +430,11 @@ export default function LedgerPage({ members, transactions, paidMap, onAdd, onEd
                       border: '1px solid var(--border)', background: 'var(--bg)',
                     }}>
                       <div className="member-avatar avatar-sm" style={{ background: f?.color + '33' }}>{f?.avatar}</div>
-                      <span style={{ fontSize: 13, fontWeight: 500 }}>{f?.name}</span>
+                      <span style={{ fontSize: 13, fontWeight: 500, whiteSpace: 'nowrap' }}>{f?.name}</span>
                       <span style={{ color: 'var(--text-sub)', fontSize: 14 }}>→</span>
                       <div className="member-avatar avatar-sm" style={{ background: t?.color + '33' }}>{t?.avatar}</div>
-                      <span style={{ fontSize: 13, fontWeight: 500 }}>{t?.name}</span>
-                      <div style={{ marginLeft: 'auto', textAlign: 'right' }}>
+                      <span style={{ fontSize: 13, fontWeight: 500, whiteSpace: 'nowrap' }}>{t?.name}</span>
+                      <div style={{ marginLeft: 'auto', textAlign: 'right', whiteSpace: 'nowrap' }}>
                         <div style={{ fontWeight: 700, color: 'var(--primary)', fontSize: 14 }}>{fmtMoney(s.amount)}</div>
                         {s.toOwes > 0 && (
                           <div style={{ fontSize: 10, color: 'var(--text-sub)' }}>

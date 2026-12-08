@@ -239,7 +239,7 @@ input, select, textarea { font-family: inherit; font-size: inherit; }
 
 /* Settlement Matrix */
 .matrix-table { width: 100%; border-collapse: collapse; font-size: 12px; }
-.matrix-table th, .matrix-table td { padding: 8px 6px; text-align: center; border: 1px solid var(--border); }
+.matrix-table th, .matrix-table td { padding: 8px 4px; white-space: nowrap; text-align: center; border: 1px solid var(--border); }
 .matrix-table th { background: #FAFBFC; font-weight: 600; }
 .matrix-table th:first-child { text-align: left; }
 .matrix-table td:first-child { text-align: left; font-weight: 600; font-size: 13px; }

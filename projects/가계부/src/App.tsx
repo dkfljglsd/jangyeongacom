@@ -37,6 +37,9 @@ export default function App() {
   const [loading, setLoading] = useState(true);
 
   // stale closure 방지용 ref
+  // 마지막 '정산 완료' — 새 지출/정산 입력이 들어오기 전까지만 되돌릴 수 있음
+  const [lastSettle, setLastSettle] = useState<{ from: string; to: string; keys: string[] } | null>(null);
+  useEffect(() => { setLastSettle(null); }, [transactions]);
   const paidMapRef = useRef<PaidMap>({});
   useEffect(() => { paidMapRef.current = paidMap; }, [paidMap]);
 
@@ -94,6 +97,7 @@ export default function App() {
   };
 
   const togglePaid = (txId: string, memberId: string) => {
+    setLastSettle(null);
     const key = `${txId}:${memberId}`;
     const newPaid = { ...paidMapRef.current, [key]: !paidMapRef.current[key] };
     savePaidMap(newPaid);
@@ -102,11 +106,22 @@ export default function App() {
   // 두 사람 사이의 미정산 건을 한 번에 모두 완료 처리
   const settlePair = (aId: string, bId: string) => {
     const newPaid = { ...paidMapRef.current };
+    const keys: string[] = []; // 이번에 새로 완료 처리된 칸만 기록 (되돌리기용)
+    const mark = (key: string) => { if (!newPaid[key]) { newPaid[key] = true; keys.push(key); } };
     transactions.forEach((tx) => {
-      if (tx.payerId === aId && tx.splitMemberIds.includes(bId)) newPaid[`${tx.id}:${bId}`] = true;
-      if (tx.payerId === bId && tx.splitMemberIds.includes(aId)) newPaid[`${tx.id}:${aId}`] = true;
+      if (tx.payerId === aId && tx.splitMemberIds.includes(bId)) mark(`${tx.id}:${bId}`);
+      if (tx.payerId === bId && tx.splitMemberIds.includes(aId)) mark(`${tx.id}:${aId}`);
     });
     savePaidMap(newPaid);
+    setLastSettle({ from: aId, to: bId, keys });
+  };
+
+  const undoSettle = () => {
+    if (!lastSettle) return;
+    const newPaid = { ...paidMapRef.current };
+    lastSettle.keys.forEach((k) => { delete newPaid[k]; });
+    savePaidMap(newPaid);
+    setLastSettle(null);
   };
 
   const resetPaid = (txId: string) => {
@@ -193,6 +208,8 @@ export default function App() {
             onDelete={deleteTransaction}
             onTogglePaid={togglePaid}
             onSettlePair={settlePair}
+            lastSettle={lastSettle}
+            onUndoSettle={undoSettle}
           />
         )}
         {tab === 'analysis' && <AnalysisPage members={members} transactions={transactions} />}
