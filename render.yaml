@@ -1,0 +1,12 @@
+# Render 블루프린트 — 눈싸움 요새전 게임 서버 (Node + Socket.IO)
+# 화면은 jangyeonga.com/projects/snowball/ (정적), 실시간 판정은 이 서버가 맡습니다.
+services:
+  - type: web
+    name: snowball-fort
+    runtime: node
+    plan: free
+    rootDir: projects/snowball
+    buildCommand: npm ci
+    startCommand: node server.js
+    healthCheckPath: /
+    autoDeploy: true

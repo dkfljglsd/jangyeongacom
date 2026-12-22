@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>❄️ 눈싸움 요새전</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <canvas id="game"></canvas>
+  <canvas id="hud"></canvas>
+
+  <!-- 모바일 조작 (터치 기기에서만 보임) -->
+  <div id="touchUI" class="hidden">
+    <div id="tMove"><div class="tBase"><div class="tKnob"></div></div><span class="tHint">여기를 끌어서 이동</span></div>
+    <div id="tThrow" class="tStick"><div class="tKnob"><svg class="ico"><use href="icons.svg#snowball"/></svg></div><span class="tLbl">끌어서 조준 · 꾹 모으기</span></div>
+    <button id="tDash" class="tBtn"><svg class="ico"><use href="icons.svg#bolt"/></svg><span>대시</span><i></i></button>
+    <button id="tSkill" class="tBtn skill"><svg class="ico"><use href="icons.svg#shield"/></svg><span>Q</span><i></i></button>
+    <button id="tFull" class="tBtn small" aria-label="전체 화면">⛶</button>
+  </div>
+  <div id="rotateTip" class="hidden"><div>📱↻</div><b>가로로 돌려주세요</b><small>가로 화면에서 플레이할 수 있어요</small></div>
+
+  <div id="lobby" class="overlay">
+    <div class="wash red"></div><div class="wash green"></div>
+    <div class="slash"></div>
+
+    <header class="logo">
+      <div class="logoSub">CHRISTMAS SNOWBALL BATTLE · 2 VS 2</div>
+      <h1><span class="l1">눈싸움</span><span class="l2">요새전</span></h1>
+    </header>
+
+    <div id="teamBox">
+      <section class="side red">
+        <div class="sideHead">
+          <div class="badge"><svg class="ico"><use href="icons.svg#santaHat"/></svg></div>
+          <div><h2>산타팀</h2><small id="redCount">0 / 2</small></div>
+        </div>
+        <ul id="redList"></ul>
+        <button class="teamBtn btn" data-team="red">산타팀으로</button>
+      </section>
+
+      <div class="vsBig"><span>VS</span></div>
+
+      <section class="side green">
+        <div class="sideHead">
+          <div><h2>엘프팀</h2><small id="greenCount">0 / 2</small></div>
+          <div class="badge"><svg class="ico"><use href="icons.svg#gnomeHat"/></svg></div>
+        </div>
+        <ul id="greenList"></ul>
+        <button class="teamBtn btn" data-team="green">엘프팀으로</button>
+      </section>
+    </div>
+
+    <div class="dock">
+      <form id="joinBox">
+        <input id="nameInput" maxlength="10" placeholder="닉네임 입력" autocomplete="off" />
+        <button type="submit" class="btn primary">참전하기</button>
+      </form>
+      <div id="readyWrap" class="hidden">
+        <div id="rolePick" class="rolePick">
+          <button data-role="shield"><svg class="ico"><use href="icons.svg#shield"/></svg><b>눈벽</b><small>앞에 벽 세우기</small></button>
+          <button data-role="rapid"><svg class="ico"><use href="icons.svg#bolt"/></svg><b>연사</b><small>2.5초 연속 던지기</small></button>
+          <button data-role="cocoa"><svg class="ico"><use href="icons.svg#mug"/></svg><b>코코아</b><small>팀 회복·해동</small></button>
+        </div>
+        <button id="readyBtn" class="btn ready">준비 완료</button>
+        <div class="botRow">
+          <button id="fillBots" class="botFill" type="button">+ 빈 자리 봇으로 채우기</button>
+          <div id="botLevel" class="botLevel hidden"><span>봇 난이도</span><button data-lv="easy">쉬움</button><button data-lv="normal">보통</button><button data-lv="hard">어려움</button></div>
+        </div>
+      </div>
+      <p id="wakeTip" class="hidden">게임 서버 깨우는 중… <small>한동안 아무도 안 했으면 처음엔 최대 1분 걸려요</small></p>
+      <p id="lobbyStatus"></p>
+      <p id="specList"></p>
+    </div>
+
+    <footer class="strip">
+      <div class="keys">
+        <span class="kc">W</span><span class="kc">A</span><span class="kc">S</span><span class="kc">D</span><em>이동</em>
+        <span class="kc"><svg class="ico"><use href="icons.svg#mouse"/></svg></span><em>클릭 던지기 · 꾹 눌러 모으기</em>
+        <span class="kc space">SPACE</span><em>대시</em>
+        <span class="kc">Q</span><em>스킬 (눈벽 · 연사 · 코코아 중 선택)</em>
+      </div>
+      <div class="rules">
+        <span><svg class="ico"><use href="icons.svg#fort"/></svg>요새 파괴 or 전원 얼리기 · <b>2선승</b></span>
+        <span><svg class="ico"><use href="icons.svg#flake"/></svg>언 팀원 옆 <b>1.5초</b> = 구출</span>
+        <span><svg class="ico"><use href="icons.svg#gift"/></svg><svg class="ico"><use href="icons.svg#bolt"/></svg><svg class="ico"><use href="icons.svg#snowball"/></svg><svg class="ico"><use href="icons.svg#shield"/></svg></span>
+      </div>
+      <div id="share"></div>
+    </footer>
+    <p id="lobbyMsg"></p>
+  </div>
+
+  <!-- 경기 결과 -->
+  <div id="results" class="hidden">
+    <div class="rsHead">
+      <div class="rsKicker">MATCH RESULT</div>
+      <h1 id="rsTitle"></h1>
+    </div>
+    <div class="rsScore">
+      <div class="rsTeam red"><span class="badge"><svg class="ico"><use href="icons.svg#santaHat"/></svg></span><b>산타팀</b></div>
+      <div class="rsNum"><span id="rsRed"></span><i></i><span id="rsGreen"></span></div>
+      <div class="rsTeam green"><b>엘프팀</b><span class="badge"><svg class="ico"><use href="icons.svg#gnomeHat"/></svg></span></div>
+    </div>
+    <div class="rsCols">
+      <section class="rsSide red"><ul id="rsRedList"></ul></section>
+      <section class="rsSide green"><ul id="rsGreenList"></ul></section>
+    </div>
+    <div id="rsMvp" class="rsMvp"></div>
+    <div class="rsBack"><span id="rsBackTxt"></span><div class="bar"><i id="rsBar"></i></div></div>
+  </div>
+
+  <script>
+    // 게임 서버 주소: jangyeonga.com 같은 정적 사이트에서 열면 Render 서버에 붙고,
+    // 노드 서버가 직접 준 페이지(로컬·와이파이·Render)면 그 서버를 그대로 씁니다.
+    (function () {
+      var DEFAULT_SERVER = 'https://snowball-fort.onrender.com';
+      var q = new URLSearchParams(location.search).get('server');
+      var isStatic = /(^|\.)jangyeonga\.com$|github\.io$|pages\.dev$/.test(location.hostname);
+      window.SNOWBALL_SERVER = q || (isStatic ? DEFAULT_SERVER : '');
+      var three = window.SNOWBALL_SERVER ? 'https://cdn.jsdelivr.net/npm/three@0.188.0/' : '/three/';
+      var im = document.createElement('script'); im.type = 'importmap';
+      im.textContent = JSON.stringify({ imports: { three: three + 'build/three.module.js', 'three/addons/': three + 'examples/jsm/' } });
+      document.currentScript.after(im);
+      document.write('<script src="' + (window.SNOWBALL_SERVER ? 'https://cdn.jsdelivr.net/npm/socket.io-client@4.8.1/dist/socket.io.min.js' : '/socket.io/socket.io.js') + '"><\/script>');
+    })();
+  </script>
+  <script type="module" src="game.js"></script>
+</body>
+</html>

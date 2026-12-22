@@ -1,0 +1,15 @@
+{
+  "name": "snowball-fort-battle",
+  "version": "1.0.0",
+  "description": "크리스마스 2대2 눈싸움 요새전 (같은 와이파이 / 인터넷 멀티플레이)",
+  "engines": { "node": ">=18" },
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "socket.io": "^4.8.1",
+    "three": "^0.188.0"
+  }
+}

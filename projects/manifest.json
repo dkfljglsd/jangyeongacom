@@ -30,5 +30,16 @@
       "STT/TTS"
     ],
     "link": "/projects/live-translate/"
+  },
+  {
+    "emoji": "❄️",
+    "title": "눈싸움 요새전",
+    "desc": "크리스마스 2대2 눈싸움. 브라우저로 바로 접속해 친구들과 멀티플레이 (PC·모바일), 빈자리는 봇이 채워요.",
+    "tags": [
+      "Three.js",
+      "Socket.IO",
+      "멀티플레이"
+    ],
+    "link": "/projects/snowball/"
   }
 ]
